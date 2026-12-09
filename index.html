@@ -487,5 +487,29 @@ document.addEventListener('visibilitychange',()=>{if(document.visibilityState===
 fillSelects();
 }
 </script>
+<style id="tema-teknologi">
+/* Tema teknologi profesional: navy + siân, grid titik, kad kaca */
+:root{--bg:light-dark(#eef2f9,#070d1a);--card:light-dark(rgba(255,255,255,.88),rgba(17,25,45,.84));--line:light-dark(#dbe3f0,#22304d);--blue:light-dark(#1d4ed8,#7aa2ff);--cyan:light-dark(#0891b2,#22d3ee);--glow:light-dark(rgba(29,78,216,.10),rgba(56,189,248,.14))}
+body{background:radial-gradient(900px 520px at 100% 0,var(--glow),transparent 60%),radial-gradient(700px 520px at 0 35%,light-dark(rgba(8,145,178,.08),rgba(99,102,241,.12)),transparent 60%),radial-gradient(light-dark(rgba(30,58,138,.13),rgba(148,163,184,.12)) 1px,transparent 1.3px) 0 0/22px 22px,var(--bg);background-attachment:fixed}
+header{position:relative;overflow:hidden;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cg fill='none' stroke='%23ffffff' stroke-opacity='.11' stroke-width='1.2'%3E%3Cpath d='M0 30h46l12 12h34M70 0v22l12 12v44M140 100h-34l-12-12H58M34 140v-34l-12-12V66M100 140v-20l14-14h26'/%3E%3C/g%3E%3Cg fill='%23ffffff' fill-opacity='.22'%3E%3Ccircle cx='92' cy='42' r='2.6'/%3E%3Ccircle cx='82' cy='78' r='2.6'/%3E%3Ccircle cx='58' cy='88' r='2.6'/%3E%3Ccircle cx='22' cy='66' r='2.6'/%3E%3Ccircle cx='114' cy='106' r='2.6'/%3E%3C/g%3E%3C/svg%3E") 0 0/140px 140px,radial-gradient(620px 320px at 88% -20%,rgba(34,211,238,.38),transparent 60%),linear-gradient(135deg,#061642 0%,#0f2f8f 45%,#1d4ed8 75%,#0e7490 100%);box-shadow:0 12px 32px -14px rgba(6,22,66,.6)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,#22d3ee 30%,#f59e0b 70%,transparent)}
+.top h1{letter-spacing:-.01em;text-shadow:0 2px 14px rgba(0,0,0,.3)}
+.logo{box-shadow:0 0 0 3px rgba(255,255,255,.25),0 0 26px rgba(34,211,238,.5)}
+#conn{background:rgba(255,255,255,.12)!important;border:1px solid rgba(255,255,255,.28)!important;backdrop-filter:blur(6px)}
+nav a{transition:background .2s}nav a:hover{background:rgba(255,255,255,.12)}
+nav a.on{background:var(--bg);color:var(--blue);box-shadow:inset 0 3px 0 #22d3ee}
+.paper,.box,.kpi,.post,.done{background:var(--card);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(15,23,42,.06),0 14px 34px -18px rgba(15,23,42,.3)}
+.paper{background-image:none;padding-left:clamp(22px,3vw,34px)}
+.paper::before{left:0;top:18px;bottom:18px;width:4px;border-radius:0 4px 4px 0;background:linear-gradient(#22d3ee,#1d4ed8);opacity:1}
+.kpi{position:relative;overflow:hidden}.kpi::before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,#1d4ed8,#22d3ee)}
+.kpi b,.score{background:linear-gradient(135deg,var(--blue),var(--cyan));-webkit-background-clip:text;background-clip:text;color:transparent}
+.bar .tr i{background:linear-gradient(90deg,#1d4ed8,#22d3ee)}.bar .tr i.r{background:linear-gradient(90deg,#e11d48,#fb7185)}
+.btn{background:linear-gradient(135deg,#1d4ed8,#0e7490);border-color:transparent;box-shadow:0 6px 16px -8px rgba(29,78,216,.65)}
+.btn.ghost{background:var(--card);border-color:var(--line);color:var(--blue);box-shadow:none}.btn.red{background:linear-gradient(135deg,#e11d48,#be123c)}
+input,select,textarea{background:light-dark(#fff,#0d1529);border-color:var(--line)}
+.chip.on{background:linear-gradient(135deg,#1d4ed8,#0891b2);border-color:transparent;color:#fff}
+.day h3{border-bottom:2px solid;border-image:linear-gradient(90deg,#1d4ed8,#22d3ee,transparent) 1}
+.banner{border:1px solid var(--line)}
+</style>
 </body>
 </html>

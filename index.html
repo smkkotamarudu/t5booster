@@ -297,9 +297,11 @@ function renderAtt(){
   $('#l-manual').hidden=true;$('#l-atthint').textContent='Ketik ✓ untuk tandakan murid tidak hadir, kemudian pilih sebab.';
   $('#l-mlist').innerHTML=`<div class="mlist">${names.map((n,i)=>{const t=TH[n]!==undefined;return `<div class="m${t?' th':''}" data-i="${i}"><button type="button" class="tg" aria-label="${t?'Tidak hadir':'Hadir'}: ${esc(n)}">${t?'✕':'✓'}</button><span class="nm">${esc(n)}</span>${t?`<select aria-label="Sebab">${CFG.sebab.map(x=>`<option${x===TH[n]?' selected':''}>${esc(x)}</option>`).join('')}</select>`:''}</div>`}).join('')}</div>`;
   $$('#l-mlist .m').forEach(el=>{const n=names[+el.dataset.i];el.querySelector('.tg').onclick=()=>{if(TH[n]!==undefined)delete TH[n];else TH[n]=CFG.sebab[0]||'';renderAtt()};const s=el.querySelector('select');if(s)s.onchange=()=>{TH[n]=s.value;calc()}});
+ }else if(!k){
+  $('#l-mlist').innerHTML='<div class="banner" style="margin-top:8px">Pilih kelas dahulu. Senarai nama murid akan dipaparkan secara automatik.</div>';$('#l-manual').hidden=true;$('#l-atthint').textContent='';
  }else{
   $('#l-mlist').innerHTML='';$('#l-manual').hidden=false;
-  $('#l-atthint').textContent=k&&k!=='__k'?'Senarai nama murid kelas ini belum diisi di Tetapan — masukkan jumlah dan nama yang tidak hadir.':'';
+  $('#l-atthint').textContent=k&&k!=='__k'?'Senarai nama murid kelas ini belum diisi di Tetapan — masukkan jumlah dan nama yang tidak hadir.':'Kumpulan merentas kelas: masukkan jumlah murid dan nama yang tidak hadir.';
   if(k&&k!=='__k'&&!editing)$('#l-jumlah').value=kSize(k);
   if(k==='__k'&&$('#l-kumpn').value)$('#l-jumlah').value=$('#l-kumpn').value;
  }

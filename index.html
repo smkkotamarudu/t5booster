@@ -360,11 +360,13 @@ function loadEdit(r){editing=r.id;$('#l-tarikh').value=r.tarikh;prefill(r);$('#l
  const names=MURID[key(r.kelas)]||[];
  if(names.length){TH={};r.th.forEach(t=>TH[t.n]=t.s);}else{$('#l-throws').innerHTML='';r.th.forEach(t=>thRow(t.n,t.s));$('#l-jumlah').value=r.jumlah;$('#l-anon').value=r.anon||0;}
  renderAtt();$('#l-mode').textContent='Mengedit laporan';$('#l-save').textContent='Kemas kini laporan';$('#l-done').innerHTML='';scrollTo({top:0,behavior:'smooth'});}
+function bindDel(root){$$(root+' [data-x]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Pasti padam?';b.classList.add('red');b.style.color='#fff';return}b.disabled=true;b.textContent='Memadam…';try{await db.collection('laporan').doc(b.dataset.x).delete()}catch(e){b.disabled=false;b.textContent='Gagal';b.title=e.message}})}
 function renderToday(){
  const t=LAP.filter(r=>r.tarikh===today).sort((a,b)=>a.slot.localeCompare(b.slot)||a.kelas.localeCompare(b.kelas));
- $('#l-today').innerHTML=t.length?t.map(r=>`<div class="rep"><div><strong>${esc(r.kelas)}</strong> · ${esc(r.subjek)}<div class="muted">${esc(r.slot)} · ${esc(r.guru)}</div></div><div class="row"><span class="pct">${r.batal?'<span class="st n">Batal</span>':`${r.hadir}/${r.jumlah}`}</span><button class="btn ghost sm" data-e="${esc(r.id)}">Edit</button><button class="btn ghost sm" data-c="${esc(r.id)}">Salin</button></div></div>`).join(''):'<span class="muted">Belum ada laporan hari ini.</span>';
+ $('#l-today').innerHTML=t.length?t.map(r=>`<div class="rep"><div><strong>${esc(r.kelas)}</strong> · ${esc(r.subjek)}<div class="muted">${esc(r.slot)} · ${esc(r.guru)}</div></div><div class="row"><span class="pct">${r.batal?'<span class="st n">Batal</span>':`${r.hadir}/${r.jumlah}`}</span><button class="btn ghost sm" data-e="${esc(r.id)}">Edit</button><button class="btn ghost sm" data-c="${esc(r.id)}">Salin</button>${window.__role==='admin'?`<button class="btn ghost sm" data-x="${esc(r.id)}">Padam</button>`:''}</div></div>`).join(''):'<span class="muted">Belum ada laporan hari ini.</span>';
  $$('#l-today [data-e]').forEach(b=>b.onclick=()=>loadEdit(LAP.find(r=>r.id===b.dataset.e)));
  $$('#l-today [data-c]').forEach(b=>b.onclick=()=>copy(tgText(LAP.find(r=>r.id===b.dataset.c)),b));
+ bindDel('#l-today');
 }
 
 /* ================= JADUAL ================= */
@@ -421,7 +423,8 @@ function renderAnalisis(){
  const bySub={};run.forEach(r=>{const o=bySub[r.subjek]||(bySub[r.subjek]={n:0,j:0,h:0});o.n++;o.j+=r.jumlah;o.h+=r.hadir});
  $('#a-subjek').innerHTML=Object.keys(bySub).length?`<table class="stack"><thead><tr><th>Subjek</th><th class="n">Sesi</th><th class="n">Hadir</th><th class="n">%</th></tr></thead><tbody>${Object.entries(bySub).sort((a,b)=>b[1].n-a[1].n).map(([s,o])=>`<tr><td>${esc(s)}</td><td class="n">${o.n}</td><td class="n">${o.h}/${o.j}</td><td class="n">${Math.round(o.h/o.j*100)}%</td></tr>`).join('')}</tbody></table>`:'<span class="muted">Tiada data.</span>';
  const srt=[...L].sort((a,b)=>b.tarikh.localeCompare(a.tarikh)||a.slot.localeCompare(b.slot));
- $('#a-all').innerHTML=srt.length?`<div class="scroll"><table class="stack"><thead><tr><th>Tarikh</th><th>Masa</th><th>Kelas</th><th>Subjek</th><th>Guru</th><th class="n">Hadir</th><th>Tidak hadir</th></tr></thead><tbody>${srt.slice(0,300).map(r=>`<tr><td>${esc(dmy(r.tarikh))}</td><td>${esc(r.slot)}</td><td>${esc(r.kelas)}</td><td>${esc(r.subjek)}</td><td>${esc(r.guru)}</td><td class="n">${r.batal?'Batal':`${r.hadir}/${r.jumlah}`}</td><td>${esc(r.batal?r.sebabBatal:r.th.map(x=>`${x.n} (${x.s})`).join(', '))}</td></tr>`).join('')}</tbody></table></div>`:'<span class="muted">Tiada laporan dalam tempoh ini.</span>';
+ $('#a-all').innerHTML=srt.length?`<div class="scroll"><table class="stack"><thead><tr><th>Tarikh</th><th>Masa</th><th>Kelas</th><th>Subjek</th><th>Guru</th><th class="n">Hadir</th><th>Tidak hadir</th>${window.__role==='admin'?'<th></th>':''}</tr></thead><tbody>${srt.slice(0,300).map(r=>`<tr><td>${esc(dmy(r.tarikh))}</td><td>${esc(r.slot)}</td><td>${esc(r.kelas)}</td><td>${esc(r.subjek)}</td><td>${esc(r.guru)}</td><td class="n">${r.batal?'Batal':`${r.hadir}/${r.jumlah}`}</td><td>${esc(r.batal?r.sebabBatal:r.th.map(x=>`${x.n} (${x.s})`).join(', '))}</td>${window.__role==='admin'?`<td><button class="btn ghost sm" data-x="${esc(r.id)}">Padam</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<span class="muted">Tiada laporan dalam tempoh ini.</span>';
+ bindDel('#a-all');
  $('#a-csv').onclick=e=>copy(['Tarikh\tMasa\tKelas\tSubjek\tGuru\tLokasi\tJumlah\tHadir\tPeratus\tTidak hadir\tAktiviti'].concat(srt.map(r=>[dmy(r.tarikh),r.slot,r.kelas,r.subjek,r.guru,r.lokasi,r.jumlah,r.hadir,r.jumlah?Math.round(r.hadir/r.jumlah*100)+'%':'',r.batal?'BATAL: '+r.sebabBatal:r.th.map(x=>`${x.n} (${x.s})`).join('; '),r.catatan].map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t'))).join('\n'),e.target);
  $('#a-sum').onclick=e=>copy(`RUMUSAN T5 BOOSTER 3.0\nTempoh: ${f==='0000'?'Semua':dmy(f)+' – '+dmy(t)}\nSesi dilapor: ${run.length}\nKehadiran purata: ${sj?Math.round(sh/sj*100):0}% (${sh}/${sj})\nKes ponteng: ${pont}\nBelum dilapor: ${belum.length}\n\nKehadiran mengikut kelas:\n`+Object.entries(byK).sort().map(([k,o])=>`• ${k}: ${Math.round(o.h/o.j*100)}%`).join('\n'),e.target);
 }
@@ -462,7 +465,7 @@ function derive(){
  const L=o=>Object.entries(o).map(([id,d])=>({id,...d}));
  LAP=L(STORE.laporan).map(r=>({th:[],...r}));JAD=L(STORE.jadual);HEB=L(STORE.hebahan);
  MURID={};L(STORE.murid).forEach(d=>MURID[d.id]=d.names||[]);
- fillSelects();renderAll();
+ window.__role=ROLE;fillSelects();renderAll();
  $$('.adm').forEach(e=>e.hidden=ROLE!=='admin');
 }
 const mkDoc=(c,id)=>({

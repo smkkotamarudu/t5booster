@@ -132,6 +132,7 @@ label.f{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
      <button type="button" class="btn ghost sm" id="l-addth">+ Tambah murid tidak hadir</button>
     </div>
    </div>
+   <div style="margin-top:16px" id="l-gbwrap"><label class="f" for="l-gambar">Gambar aktiviti (pilihan)</label><input type="file" id="l-gambar" accept="image/*"><div class="muted" style="margin-top:4px">Gambar dikecilkan secara automatik dan disimpan dalam Google Drive sekolah. Hanya warga DELIMa boleh melihatnya.</div><div id="l-gbprev" style="margin-top:8px"></div></div>
    <div style="margin-top:16px"><label class="f" for="l-catatan">Aktiviti / catatan (pilihan)</label><textarea id="l-catatan" rows="2" placeholder="cth. Latih tubi Kertas 2, topik Ubahan"></textarea></div>
    <div class="row" style="margin-top:16px"><button class="btn" type="submit" id="l-save">Hantar laporan</button><button class="btn ghost" type="button" id="l-reset">Kosongkan</button><span id="l-err" class="muted" style="color:var(--red)"></span></div>
   </form>
@@ -286,6 +287,11 @@ function fillSelects(){
 /* ================= LAPOR ================= */
 let TH={};       // nama -> sebab (senarai murid)
 let editing=null;
+let GB={file:null,url:'',id:''};
+const isUrl=u=>/^https:\/\//.test(u||'');
+function renderGb(){const p=$('#l-gbprev');if(GB.file){p.innerHTML='<img alt="Pratonton gambar" style="max-height:120px;max-width:100%;border-radius:10px;display:block;margin-bottom:6px"><button type="button" class="btn ghost sm" id="l-gbx">Buang gambar</button>';p.querySelector('img').src=URL.createObjectURL(GB.file)}else if(isUrl(GB.url)){p.innerHTML=`<a href="${esc(GB.url)}" target="_blank" rel="noopener">📷 Gambar sedia ada</a> <button type="button" class="btn ghost sm" id="l-gbx">Buang gambar</button>`}else p.innerHTML='';const x=$('#l-gbx');if(x)x.onclick=()=>{GB={file:null,url:'',id:''};$('#l-gambar').value='';renderGb()}}
+$('#l-gambar').onchange=e=>{GB.file=e.target.files[0]||null;renderGb()};
+async function kecilkan(file){const img=await createImageBitmap(file);const s=Math.min(1,1280/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*s);c.height=Math.round(img.height*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.72).split(',')[1]}
 $('#l-tarikh').value=today;$('#l-guru').value=LS.get('guru','');
 const kSize=n=>(CFG.kelas.find(k=>k.n===n)||{}).s||'';
 function kelasVal(){const k=$('#l-kelas').value;return k==='__k'?($('#l-kump').value.trim()||'Kumpulan'):k}
@@ -319,7 +325,7 @@ $('#l-kelas').onchange=()=>{TH={};renderAtt()};$('#l-kumpn').oninput=()=>{$('#l-
 $('#l-jumlah').oninput=calc;$('#l-anon').oninput=calc;$('#l-addth').onclick=()=>thRow();
 $('#l-batal').onchange=()=>{const b=$('#l-batal').checked;$('#l-batalwrap').hidden=!b;$('#l-att').hidden=b};
 $('#l-tarikh').onchange=renderTodayChips;$('#l-guru').oninput=renderTodayChips;
-function resetForm(){editing=null;TH={};$('#lf').reset();$('#l-tarikh').value=today;$('#l-guru').value=LS.get('guru','');$('#l-throws').innerHTML='';$('#l-batalwrap').hidden=true;$('#l-att').hidden=false;$('#l-mode').textContent='Laporan baharu';$('#l-save').textContent='Hantar laporan';renderAtt();renderTodayChips();}
+function resetForm(){editing=null;TH={};$('#lf').reset();$('#l-tarikh').value=today;$('#l-guru').value=LS.get('guru','');$('#l-throws').innerHTML='';$('#l-batalwrap').hidden=true;$('#l-att').hidden=false;$('#l-mode').textContent='Laporan baharu';$('#l-save').textContent='Hantar laporan';GB={file:null,url:'',id:''};renderGb();renderAtt();renderTodayChips();}
 $('#l-reset').onclick=()=>{resetForm();$('#l-done').innerHTML=''};
 function setSel(sel,v){if(v&&![...sel.options].some(o=>o.value===v))sel.insertAdjacentHTML('beforeend',`<option>${esc(v)}</option>`);sel.value=v||''}
 function prefill(j){setSel($('#l-slot'),j.slot);const isK=!CFG.kelas.some(k=>k.n===j.kelas);$('#l-kelas').value=isK?'__k':j.kelas;if(isK)$('#l-kump').value=j.kelas;setSel($('#l-subjek'),j.subjek);setSel($('#l-lokasi'),j.lokasi||'');if(j.guru)$('#l-guru').value=j.guru;TH={};renderAtt();}
@@ -338,6 +344,7 @@ function tgText(r){
  s+=`\nKehadiran: ${r.hadir}/${r.jumlah}${r.jumlah?` (${Math.round(r.hadir/r.jumlah*100)}%)`:''}`;
  if(r.th.length||r.anon){s+='\nTidak hadir:';r.th.forEach((t,i)=>s+=`\n${i+1}. ${t.n} (${t.s})`);if(r.anon)s+=`\n+ ${r.anon} orang lagi`;}
  if(r.catatan)s+=`\nAktiviti: ${r.catatan}`;
+ if(isUrl(r.gambar))s+=`\nGambar: ${r.gambar}`;
  return s+`\nGuru: ${r.guru}`;
 }
 $('#lf').onsubmit=async e=>{
@@ -351,21 +358,23 @@ $('#lf').onsubmit=async e=>{
  LS.set('guru',guru);
  if(!db){$('#l-err').textContent='Tidak bersambung ke pangkalan data — laporan belum disimpan.';return}
  $('#l-save').disabled=true;
- try{await db.collection('laporan').doc(id).set(r);
+ try{if(GB.file){$('#l-save').textContent='Memuat naik gambar…';const g=await api({action:'gambar',data:await kecilkan(GB.file),nama:`${r.tarikh}_${r.kelas}_${r.subjek}`});GB={file:null,url:g.url,id:g.id};$('#l-gambar').value='';}
+  r.gambar=GB.url||'';r.gambarId=GB.id||'';$('#l-save').textContent='Menyimpan…';
+  await db.collection('laporan').doc(id).set(r);
   const txt=tgText(r);
   $('#l-done').innerHTML=`<div class="done"><strong style="color:var(--ok)">✓ Laporan disimpan.</strong> Kehadiran dan rekod aktiviti sudah dikemas kini.<pre>${esc(txt)}</pre><button class="btn sm" id="l-cp">Salin teks untuk Telegram</button></div>`;
   $('#l-cp').onclick=e=>copy(txt,e.target);resetForm();
- }catch(err){$('#l-err').textContent='Gagal simpan: '+(err&&err.message||'tiada kebenaran menulis')}
+ }catch(err){$('#l-err').textContent='Gagal simpan: '+(err&&err.message||'tiada kebenaran menulis');$('#l-save').textContent=editing?'Kemas kini laporan':'Hantar laporan'}
  $('#l-save').disabled=false;
 };
 function loadEdit(r){editing=r.id;$('#l-tarikh').value=r.tarikh;prefill(r);$('#l-guru').value=r.guru;$('#l-batal').checked=!!r.batal;$('#l-batal').onchange();$('#l-batalsebab').value=r.sebabBatal||'';$('#l-catatan').value=r.catatan||'';
  const names=MURID[key(r.kelas)]||[];
  if(names.length){TH={};r.th.forEach(t=>TH[t.n]=t.s);}else{$('#l-throws').innerHTML='';r.th.forEach(t=>thRow(t.n,t.s));$('#l-jumlah').value=r.jumlah;$('#l-anon').value=r.anon||0;}
- renderAtt();$('#l-mode').textContent='Mengedit laporan';$('#l-save').textContent='Kemas kini laporan';$('#l-done').innerHTML='';scrollTo({top:0,behavior:'smooth'});}
+ GB={file:null,url:r.gambar||'',id:r.gambarId||''};renderGb();renderAtt();$('#l-mode').textContent='Mengedit laporan';$('#l-save').textContent='Kemas kini laporan';$('#l-done').innerHTML='';scrollTo({top:0,behavior:'smooth'});}
 function bindDel(root){$$(root+' [data-x]').forEach(b=>b.onclick=async()=>{if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Pasti padam?';b.classList.add('red');b.style.color='#fff';return}b.disabled=true;b.textContent='Memadam…';try{await db.collection('laporan').doc(b.dataset.x).delete()}catch(e){b.disabled=false;b.textContent='Gagal';b.title=e.message}})}
 function renderToday(){
  const t=LAP.filter(r=>r.tarikh===today).sort((a,b)=>a.slot.localeCompare(b.slot)||a.kelas.localeCompare(b.kelas));
- $('#l-today').innerHTML=t.length?t.map(r=>`<div class="rep"><div><strong>${esc(r.kelas)}</strong> · ${esc(r.subjek)}<div class="muted">${esc(r.slot)} · ${esc(r.guru)}</div></div><div class="row"><span class="pct">${r.batal?'<span class="st n">Batal</span>':`${r.hadir}/${r.jumlah}`}</span><button class="btn ghost sm" data-e="${esc(r.id)}">Edit</button><button class="btn ghost sm" data-c="${esc(r.id)}">Salin</button>${window.__role==='admin'?`<button class="btn ghost sm" data-x="${esc(r.id)}">Padam</button>`:''}</div></div>`).join(''):'<span class="muted">Belum ada laporan hari ini.</span>';
+ $('#l-today').innerHTML=t.length?t.map(r=>`<div class="rep"><div><strong>${esc(r.kelas)}</strong> · ${esc(r.subjek)}<div class="muted">${esc(r.slot)} · ${esc(r.guru)}${isUrl(r.gambar)?` · <a href="${esc(r.gambar)}" target="_blank" rel="noopener">📷 Gambar</a>`:''}</div></div><div class="row"><span class="pct">${r.batal?'<span class="st n">Batal</span>':`${r.hadir}/${r.jumlah}`}</span><button class="btn ghost sm" data-e="${esc(r.id)}">Edit</button><button class="btn ghost sm" data-c="${esc(r.id)}">Salin</button>${window.__role==='admin'?`<button class="btn ghost sm" data-x="${esc(r.id)}">Padam</button>`:''}</div></div>`).join(''):'<span class="muted">Belum ada laporan hari ini.</span>';
  $$('#l-today [data-e]').forEach(b=>b.onclick=()=>loadEdit(LAP.find(r=>r.id===b.dataset.e)));
  $$('#l-today [data-c]').forEach(b=>b.onclick=()=>copy(tgText(LAP.find(r=>r.id===b.dataset.c)),b));
  bindDel('#l-today');
@@ -425,9 +434,9 @@ function renderAnalisis(){
  const bySub={};run.forEach(r=>{const o=bySub[r.subjek]||(bySub[r.subjek]={n:0,j:0,h:0});o.n++;o.j+=r.jumlah;o.h+=r.hadir});
  $('#a-subjek').innerHTML=Object.keys(bySub).length?`<table class="stack"><thead><tr><th>Subjek</th><th class="n">Sesi</th><th class="n">Hadir</th><th class="n">%</th></tr></thead><tbody>${Object.entries(bySub).sort((a,b)=>b[1].n-a[1].n).map(([s,o])=>`<tr><td>${esc(s)}</td><td class="n">${o.n}</td><td class="n">${o.h}/${o.j}</td><td class="n">${Math.round(o.h/o.j*100)}%</td></tr>`).join('')}</tbody></table>`:'<span class="muted">Tiada data.</span>';
  const srt=[...L].sort((a,b)=>b.tarikh.localeCompare(a.tarikh)||a.slot.localeCompare(b.slot));
- $('#a-all').innerHTML=srt.length?`<div class="scroll"><table class="stack"><thead><tr><th>Tarikh</th><th>Masa</th><th>Kelas</th><th>Subjek</th><th>Guru</th><th class="n">Hadir</th><th>Tidak hadir</th>${window.__role==='admin'?'<th></th>':''}</tr></thead><tbody>${srt.slice(0,300).map(r=>`<tr><td>${esc(dmy(r.tarikh))}</td><td>${esc(r.slot)}</td><td>${esc(r.kelas)}</td><td>${esc(r.subjek)}</td><td>${esc(r.guru)}</td><td class="n">${r.batal?'Batal':`${r.hadir}/${r.jumlah}`}</td><td>${esc(r.batal?r.sebabBatal:r.th.map(x=>`${x.n} (${x.s})`).join(', '))}</td>${window.__role==='admin'?`<td><button class="btn ghost sm" data-x="${esc(r.id)}">Padam</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<span class="muted">Tiada laporan dalam tempoh ini.</span>';
+ $('#a-all').innerHTML=srt.length?`<div class="scroll"><table class="stack"><thead><tr><th>Tarikh</th><th>Masa</th><th>Kelas</th><th>Subjek</th><th>Guru</th><th class="n">Hadir</th><th>Tidak hadir</th>${window.__role==='admin'?'<th></th>':''}</tr></thead><tbody>${srt.slice(0,300).map(r=>`<tr><td>${esc(dmy(r.tarikh))}</td><td>${esc(r.slot)}</td><td>${esc(r.kelas)}${isUrl(r.gambar)?` <a href="${esc(r.gambar)}" target="_blank" rel="noopener" title="Lihat gambar">📷</a>`:''}</td><td>${esc(r.subjek)}</td><td>${esc(r.guru)}</td><td class="n">${r.batal?'Batal':`${r.hadir}/${r.jumlah}`}</td><td>${esc(r.batal?r.sebabBatal:r.th.map(x=>`${x.n} (${x.s})`).join(', '))}</td>${window.__role==='admin'?`<td><button class="btn ghost sm" data-x="${esc(r.id)}">Padam</button></td>`:''}</tr>`).join('')}</tbody></table></div>`:'<span class="muted">Tiada laporan dalam tempoh ini.</span>';
  bindDel('#a-all');
- $('#a-csv').onclick=e=>copy(['Tarikh\tMasa\tKelas\tSubjek\tGuru\tLokasi\tJumlah\tHadir\tPeratus\tTidak hadir\tAktiviti'].concat(srt.map(r=>[dmy(r.tarikh),r.slot,r.kelas,r.subjek,r.guru,r.lokasi,r.jumlah,r.hadir,r.jumlah?Math.round(r.hadir/r.jumlah*100)+'%':'',r.batal?'BATAL: '+r.sebabBatal:r.th.map(x=>`${x.n} (${x.s})`).join('; '),r.catatan].map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t'))).join('\n'),e.target);
+ $('#a-csv').onclick=e=>copy(['Tarikh\tMasa\tKelas\tSubjek\tGuru\tLokasi\tJumlah\tHadir\tPeratus\tTidak hadir\tAktiviti\tGambar'].concat(srt.map(r=>[dmy(r.tarikh),r.slot,r.kelas,r.subjek,r.guru,r.lokasi,r.jumlah,r.hadir,r.jumlah?Math.round(r.hadir/r.jumlah*100)+'%':'',r.batal?'BATAL: '+r.sebabBatal:r.th.map(x=>`${x.n} (${x.s})`).join('; '),r.catatan,r.gambar||''].map(v=>String(v??'').replace(/[\t\n]/g,' ')).join('\t'))).join('\n'),e.target);
  $('#a-sum').onclick=e=>copy(`RUMUSAN T5 BOOSTER 3.0\nTempoh: ${f==='0000'?'Semua':dmy(f)+' – '+dmy(t)}\nSesi dilapor: ${run.length}\nKehadiran purata: ${sj?Math.round(sh/sj*100):0}% (${sh}/${sj})\nKes ponteng: ${pont}\nBelum dilapor: ${belum.length}\n\nKehadiran mengikut kelas:\n`+Object.entries(byK).sort().map(([k,o])=>`• ${k}: ${Math.round(o.h/o.j*100)}%`).join('\n'),e.target);
 }
 $('#a-from').onchange=$('#a-to').onchange=()=>{rng='custom';renderAnalisis()};

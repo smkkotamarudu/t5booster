@@ -58,8 +58,8 @@ label.f{display:block;font-size:14px;font-weight:600;margin-bottom:4px}
 </style>
 <header>
  <div class="top">
-  <div class="logo"><img src="logo.png" alt="Logo SMK Kebangsaan Kota Marudu" width="54" height="54"></div>
-  <div><h1>T5 Booster 3.0</h1><p>SMK Kebangsaan Kota Marudu · Kejayaan Pasti Tercapai</p></div>
+  <div class="logo"><img src="logo.png" alt="Logo SMK Kota Marudu" width="54" height="54"></div>
+  <div><h1>T5 Booster 3.0</h1><p>SMK Kota Marudu · Kejayaan Pasti Tercapai</p></div>
   <button id="conn" type="button" style="border:0;color:#fff;cursor:pointer">Menyambung…</button>
  </div>
  <nav id="nav">
@@ -498,7 +498,7 @@ async function cetak(btn){
  graf+=`<h2>3. Sebab tidak hadir</h2>`+(Object.keys(byS).length?`<div class="graf">${grafBar(Object.entries(byS).sort((a,b)=>b[1]-a[1]).map(([l,v])=>({l,v})),'#d7263d',r=>r.v+' kali')}</div>`:'<p>Tiada rekod murid tidak hadir.</p>');
  graf+=`<h2>4. Murid kerap tidak hadir</h2>`+(top.length?`<table><thead><tr><th>Bil</th><th>Nama murid</th><th>Kelas</th><th class="n">Tidak hadir</th><th class="n">Ponteng</th><th>Sebab utama</th></tr></thead><tbody>${top.map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.n)}</td><td>${esc(m.k)}</td><td class="n">${m.c}</td><td class="n">${m.p||''}</td><td>${esc(Object.entries(m.s).sort((a,b)=>b[1]-a[1])[0][0])}</td></tr>`).join('')}</tbody></table><p class="meta">Maksimum 25 murid dengan kekerapan tidak hadir tertinggi dalam tempoh ini.</p>`:'<p>Tiada rekod nama murid tidak hadir.</p>');
  const tempoh=f==='0000'?'Semua rekod':`${dmy(f)} hingga ${dmy(t)}`,kini=new Date();
- let html=`<div class="kp"><img src="logo.png" alt=""><div><div class="meta">SMK KEBANGSAAN KOTA MARUDU</div><h1>LAPORAN PROGRAM T5 BOOSTER 3.0</h1><div class="meta">Tempoh: ${esc(tempoh)} · Dicetak: ${esc(dmy(iso(kini)))} ${pad(kini.getHours())}:${pad(kini.getMinutes())}</div></div></div>
+ let html=`<div class="kp"><img src="logo.png" alt=""><div><div class="meta">SMK KOTA MARUDU</div><h1>LAPORAN PROGRAM T5 BOOSTER 3.0</h1><div class="meta">Tempoh: ${esc(tempoh)} · Dicetak: ${esc(dmy(iso(kini)))} ${pad(kini.getHours())}:${pad(kini.getMinutes())}</div></div></div>
  <div class="ring"><div>Sesi dilapor<b>${run.length}</b></div><div>Kehadiran purata<b>${sj?Math.round(sh/sj*100):0}%</b>${sh}/${sj}</div><div>Kes ponteng<b>${pont}</b></div><div>Sesi dibatalkan<b>${L.length-run.length}</b></div></div>
  <h2>1. Kehadiran mengikut kelas</h2><table><thead><tr><th>Kelas</th><th class="n">Sesi</th><th class="n">Hadir / Jumlah</th><th class="n">%</th></tr></thead><tbody>${Object.entries(byK).sort().map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${o.h} / ${o.j}</td><td class="n">${Math.round(o.h/o.j*100)}%</td></tr>`).join('')}</tbody></table>${graf}
  <h2>5. Senarai sesi</h2><table><thead><tr><th>Bil</th><th>Tarikh / Masa</th><th>Kelas</th><th>Subjek</th><th>Guru</th><th class="n">Hadir</th><th>Tidak hadir (sebab)</th><th>Aktiviti</th></tr></thead><tbody>${L.map((r,i)=>{const gi=gb.indexOf(r);return `<tr><td>${i+1}</td><td>${esc(dmy(r.tarikh))}<br>${esc(r.slot)}</td><td>${esc(r.kelas)}</td><td>${esc(r.subjek)}</td><td>${esc(r.guru)}</td><td class="n">${r.batal?'Batal':`${r.hadir}/${r.jumlah}`}</td><td>${esc(r.batal?'TIDAK DIJALANKAN: '+(r.sebabBatal||''):r.th.map(x=>`${x.n} (${x.s})`).join('; ')+(r.anon?`; +${r.anon} tanpa nama`:''))}</td><td>${esc(r.catatan||'')}${gi>=0?` <i>(Rajah ${gi+1})</i>`:''}</td></tr>`}).join('')}</tbody></table>`;

@@ -264,6 +264,8 @@ table{width:100%;border-collapse:collapse;font-size:14px}th,td{text-align:left;p
  #cetak th,#cetak td{border:1px solid #444;padding:3px 5px;text-align:left;vertical-align:top}
  #cetak th{background:#e8e8e8!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}
  #cetak tr{break-inside:avoid}#cetak td.n,#cetak th.n{text-align:right}
+ #cetak .graf{break-inside:avoid;margin:6px 0 4px}#cetak .graf svg{display:block;width:100%;height:auto}#cetak svg text{font-family:Arial,sans-serif;fill:#000}
+ #cetak p{margin:4px 0}
  #cetak .gb{display:grid;grid-template-columns:1fr 1fr;gap:10px}
  #cetak figure{margin:0;break-inside:avoid;border:1px solid #999;padding:6px}
  #cetak figure img{width:100%;height:62mm;object-fit:contain;background:#f4f4f4;display:block}
@@ -469,6 +471,13 @@ function renderAnalisis(){
 $('#a-from').onchange=$('#a-to').onchange=()=>{rng='custom';renderAnalisis()};
 /* ================= CETAK ================= */
 const gbId=u=>{const m=String(u||'').match(/\/d\/([A-Za-z0-9_-]+)/);return m?m[1]:''};
+function grafBar(rows,warna,fmt){const W=680,lh=24,lw=150,bw=W-lw-70,H=rows.length*lh+8,mx=Math.max(1,...rows.map(r=>r.m??r.v));
+ return `<svg viewBox="0 0 ${W} ${H}" role="img">${rows.map((r,i)=>{const y=i*lh+4,w=Math.max(1,bw*r.v/mx);return `<text x="${lw-8}" y="${y+15}" text-anchor="end" font-size="11">${esc(r.l)}</text><rect x="${lw}" y="${y+3}" width="${bw}" height="15" fill="#eef1f6"/><rect x="${lw}" y="${y+3}" width="${w.toFixed(1)}" height="15" fill="${warna}"/><text x="${(lw+w+6).toFixed(1)}" y="${y+15}" font-size="11" font-weight="700">${esc(fmt(r))}</text>`}).join('')}</svg>`}
+function grafTrend(pts){const W=680,H=200,l=42,r=14,tp=12,b=34,iw=W-l-r,ih=H-tp-b,n=pts.length,X=i=>l+(n<2?iw/2:i*iw/(n-1)),Y=p=>tp+ih*(1-p/100),step=Math.ceil(n/12);
+ let s=`<svg viewBox="0 0 ${W} ${H}" role="img">`;[0,25,50,75,100].forEach(g=>{s+=`<line x1="${l}" x2="${W-r}" y1="${Y(g)}" y2="${Y(g)}" stroke="#d0d0d0"/><text x="${l-6}" y="${Y(g)+4}" font-size="10" text-anchor="end">${g}%</text>`});
+ s+=`<polyline fill="none" stroke="#1d4ed8" stroke-width="2" points="${pts.map((q,i)=>X(i).toFixed(1)+','+Y(q.p).toFixed(1)).join(' ')}"/>`;
+ pts.forEach((q,i)=>{s+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(q.p).toFixed(1)}" r="3" fill="#1d4ed8"/>`;if(i%step===0||i===n-1)s+=`<text x="${X(i).toFixed(1)}" y="${H-b+16}" font-size="9.5" text-anchor="middle">${esc(dmy(q.t).slice(0,5))}</text><text x="${X(i).toFixed(1)}" y="${(Y(q.p)-7).toFixed(1)}" font-size="9" text-anchor="middle">${q.p}%</text>`});
+ return s+'</svg>'}
 async function cetak(btn){
  const asal=btn.textContent;btn.disabled=true;btn.textContent='Menyediakan…';
  try{
@@ -478,12 +487,22 @@ async function cetak(btn){
  const pont=run.reduce((s,r)=>s+r.th.filter(x=>/ponteng/i.test(x.s)).length,0);
  const byK={};run.forEach(r=>{const o=byK[r.kelas]||(byK[r.kelas]={n:0,j:0,h:0});o.n++;o.j+=r.jumlah;o.h+=r.hadir});
  const gb=L.filter(r=>isUrl(r.gambar));
+ const byT={};run.forEach(r=>{const o=byT[r.tarikh]||(byT[r.tarikh]={j:0,h:0});o.j+=r.jumlah;o.h+=r.hadir});
+ const pts=Object.keys(byT).sort().filter(t=>byT[t].j).map(t=>({t,p:Math.round(byT[t].h/byT[t].j*100)}));
+ const allTh=run.flatMap(r=>r.th.map(x=>({...x,kelas:r.kelas})));
+ const byS={};allTh.forEach(x=>byS[x.s]=(byS[x.s]||0)+1);const an=run.reduce((s,r)=>s+(r.anon||0),0);if(an)byS['Tanpa nama']=an;
+ const byM={};allTh.forEach(x=>{const k=x.kelas+'|'+x.n.toLowerCase();const o=byM[k]||(byM[k]={n:x.n,k:x.kelas,c:0,p:0,s:{}});o.c++;if(/ponteng/i.test(x.s))o.p++;o.s[x.s]=(o.s[x.s]||0)+1});
+ const top=Object.values(byM).sort((a,b)=>b.c-a.c||b.p-a.p||a.n.localeCompare(b.n)).slice(0,25);
+ let graf=Object.keys(byK).length?`<div class="graf">${grafBar(Object.entries(byK).sort().map(([k,o])=>({l:k,v:Math.round(o.h/o.j*100),m:100})),'#1d4ed8',r=>r.v+'%')}</div>`:'';
+ graf+=`<h2>2. Trend kehadiran mengikut tarikh</h2>`+(pts.length>1?`<div class="graf">${grafTrend(pts)}</div>`:'<p>Data belum mencukupi untuk graf trend (perlu sekurang-kurangnya 2 tarikh berbeza).</p>');
+ graf+=`<h2>3. Sebab tidak hadir</h2>`+(Object.keys(byS).length?`<div class="graf">${grafBar(Object.entries(byS).sort((a,b)=>b[1]-a[1]).map(([l,v])=>({l,v})),'#d7263d',r=>r.v+' kali')}</div>`:'<p>Tiada rekod murid tidak hadir.</p>');
+ graf+=`<h2>4. Murid kerap tidak hadir</h2>`+(top.length?`<table><thead><tr><th>Bil</th><th>Nama murid</th><th>Kelas</th><th class="n">Tidak hadir</th><th class="n">Ponteng</th><th>Sebab utama</th></tr></thead><tbody>${top.map((m,i)=>`<tr><td>${i+1}</td><td>${esc(m.n)}</td><td>${esc(m.k)}</td><td class="n">${m.c}</td><td class="n">${m.p||''}</td><td>${esc(Object.entries(m.s).sort((a,b)=>b[1]-a[1])[0][0])}</td></tr>`).join('')}</tbody></table><p class="meta">Maksimum 25 murid dengan kekerapan tidak hadir tertinggi dalam tempoh ini.</p>`:'<p>Tiada rekod nama murid tidak hadir.</p>');
  const tempoh=f==='0000'?'Semua rekod':`${dmy(f)} hingga ${dmy(t)}`,kini=new Date();
  let html=`<div class="kp"><img src="logo.png" alt=""><div><div class="meta">SMK KEBANGSAAN KOTA MARUDU</div><h1>LAPORAN PROGRAM T5 BOOSTER 3.0</h1><div class="meta">Tempoh: ${esc(tempoh)} · Dicetak: ${esc(dmy(iso(kini)))} ${pad(kini.getHours())}:${pad(kini.getMinutes())}</div></div></div>
  <div class="ring"><div>Sesi dilapor<b>${run.length}</b></div><div>Kehadiran purata<b>${sj?Math.round(sh/sj*100):0}%</b>${sh}/${sj}</div><div>Kes ponteng<b>${pont}</b></div><div>Sesi dibatalkan<b>${L.length-run.length}</b></div></div>
- <h2>1. Kehadiran mengikut kelas</h2><table><thead><tr><th>Kelas</th><th class="n">Sesi</th><th class="n">Hadir / Jumlah</th><th class="n">%</th></tr></thead><tbody>${Object.entries(byK).sort().map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${o.h} / ${o.j}</td><td class="n">${Math.round(o.h/o.j*100)}%</td></tr>`).join('')}</tbody></table>
- <h2>2. Senarai sesi</h2><table><thead><tr><th>Bil</th><th>Tarikh / Masa</th><th>Kelas</th><th>Subjek</th><th>Guru</th><th class="n">Hadir</th><th>Tidak hadir (sebab)</th><th>Aktiviti</th></tr></thead><tbody>${L.map((r,i)=>{const gi=gb.indexOf(r);return `<tr><td>${i+1}</td><td>${esc(dmy(r.tarikh))}<br>${esc(r.slot)}</td><td>${esc(r.kelas)}</td><td>${esc(r.subjek)}</td><td>${esc(r.guru)}</td><td class="n">${r.batal?'Batal':`${r.hadir}/${r.jumlah}`}</td><td>${esc(r.batal?'TIDAK DIJALANKAN: '+(r.sebabBatal||''):r.th.map(x=>`${x.n} (${x.s})`).join('; ')+(r.anon?`; +${r.anon} tanpa nama`:''))}</td><td>${esc(r.catatan||'')}${gi>=0?` <i>(Rajah ${gi+1})</i>`:''}</td></tr>`}).join('')}</tbody></table>`;
- if(gb.length)html+=`<h2>3. Lampiran gambar aktiviti</h2><div class="gb">${gb.map((r,i)=>`<figure><img data-i="${i}" alt="Rajah ${i+1}"><figcaption><b>Rajah ${i+1}:</b> ${esc(dmy(r.tarikh))} · ${esc(r.kelas)} · ${esc(r.subjek)} · ${esc(r.guru)}</figcaption></figure>`).join('')}</div>`;
+ <h2>1. Kehadiran mengikut kelas</h2><table><thead><tr><th>Kelas</th><th class="n">Sesi</th><th class="n">Hadir / Jumlah</th><th class="n">%</th></tr></thead><tbody>${Object.entries(byK).sort().map(([k,o])=>`<tr><td>${esc(k)}</td><td class="n">${o.n}</td><td class="n">${o.h} / ${o.j}</td><td class="n">${Math.round(o.h/o.j*100)}%</td></tr>`).join('')}</tbody></table>${graf}
+ <h2>5. Senarai sesi</h2><table><thead><tr><th>Bil</th><th>Tarikh / Masa</th><th>Kelas</th><th>Subjek</th><th>Guru</th><th class="n">Hadir</th><th>Tidak hadir (sebab)</th><th>Aktiviti</th></tr></thead><tbody>${L.map((r,i)=>{const gi=gb.indexOf(r);return `<tr><td>${i+1}</td><td>${esc(dmy(r.tarikh))}<br>${esc(r.slot)}</td><td>${esc(r.kelas)}</td><td>${esc(r.subjek)}</td><td>${esc(r.guru)}</td><td class="n">${r.batal?'Batal':`${r.hadir}/${r.jumlah}`}</td><td>${esc(r.batal?'TIDAK DIJALANKAN: '+(r.sebabBatal||''):r.th.map(x=>`${x.n} (${x.s})`).join('; ')+(r.anon?`; +${r.anon} tanpa nama`:''))}</td><td>${esc(r.catatan||'')}${gi>=0?` <i>(Rajah ${gi+1})</i>`:''}</td></tr>`}).join('')}</tbody></table>`;
+ if(gb.length)html+=`<h2>6. Lampiran gambar aktiviti</h2><div class="gb">${gb.map((r,i)=>`<figure><img data-i="${i}" alt="Rajah ${i+1}"><figcaption><b>Rajah ${i+1}:</b> ${esc(dmy(r.tarikh))} · ${esc(r.kelas)} · ${esc(r.subjek)} · ${esc(r.guru)}</figcaption></figure>`).join('')}</div>`;
  html+=`<div class="ttd"><div>Disediakan oleh:<br><br>Nama:<br>Jawatan: Penyelaras T5 Booster</div><div>Disahkan oleh:<br><br>Nama:<br>Jawatan:</div></div>`;
  const C=$('#cetak');C.innerHTML=html;
  const imgs=[...C.querySelectorAll('figure img')],tunggu=[];let siap=0;
